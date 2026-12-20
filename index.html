@@ -16,6 +16,17 @@
 <meta property="og:locale" content="zh_TW">
 <meta name="claude:search" content="手機用的購物清單網頁，可安裝成 PWA 離線使用。輸入待買品項逐項打勾，買過的自動存成常買，點一下就加回清單，另有已買進度條、7 天紀錄與 6 種色系。類似 Android 購物清單小工具的網頁版。">
 <meta name="theme-color" content="#C8F07C">
+<script>
+// 在畫面出來前就套用上次選的色系，讓手機上下兩條（主題色）一開機就是對的顏色
+(function () { try {
+  var G = ["#C8F07C", "#A8D8FF", "#FFC59A", "#D9C8FF", "#FFC2D6", "#E6E6E1"];
+  var s = JSON.parse(localStorage.getItem("shopping-list-pwa-v1") || "{}");
+  var g = G[(s.theme || 0) % G.length];
+  document.querySelector('meta[name="theme-color"]').content = g;
+  document.documentElement.style.setProperty("--ground", g);
+  document.documentElement.style.backgroundColor = g;
+} catch (e) {} })();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="購物清單">
@@ -398,11 +409,19 @@ const act = {
 };
 
 // ===== 畫面 =====
+// 手機上下兩條（狀態列、導覽列）跟著色系換：整個換掉 theme-color 標記，有些瀏覽器只改屬性不會重新上色
+function setThemeColor(c) {
+  const old = document.querySelector('meta[name="theme-color"]');
+  document.documentElement.style.backgroundColor = c;
+  if (old && old.content.toUpperCase() === c.toUpperCase()) return;
+  const m = document.createElement("meta"); m.name = "theme-color"; m.content = c;
+  if (old) old.replaceWith(m); else document.head.appendChild(m);
+}
 function applyTheme() {
   const K = THEMES[(st.theme || 0) % THEMES.length], r = document.documentElement.style;
   r.setProperty("--ground", K.ground); r.setProperty("--ink", K.ink); r.setProperty("--soft", K.soft);
   r.setProperty("--track", K.track); r.setProperty("--chip", K.chip); r.setProperty("--accent", K.ink); r.setProperty("--on-accent", K.ground);
-  document.querySelector('meta[name="theme-color"]').setAttribute("content", K.ground);
+  setThemeColor(K.ground);
   return K;
 }
 
