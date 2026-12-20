@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>購物清單｜免註冊、可離線的手機買菜清單</title>
+<meta name="description" content="免費的手機購物清單網頁：輸入要買的東西逐項打勾，買過的自動記成常買、下次點一下就加回清單。免註冊、免下載，沒網路也能用，可加到手機主畫面。資料只存在你自己的瀏覽器。">
+<link rel="canonical" href="https://chungyilin2005-sys.github.io/shopping-list/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="購物清單｜免註冊、可離線的手機買菜清單">
+<meta property="og:description" content="輸入要買的東西逐項打勾，買過的自動記成常買。免註冊、沒網路也能用。">
+<meta property="og:url" content="https://chungyilin2005-sys.github.io/shopping-list/">
+<meta property="og:image" content="https://chungyilin2005-sys.github.io/shopping-list/icon-512.png">
+<meta property="og:locale" content="zh_TW">
+<meta name="claude:search" content="手機用的購物清單網頁，可安裝成 PWA 離線使用。輸入待買品項逐項打勾，買過的自動存成常買，點一下就加回清單，另有已買進度條、7 天紀錄與 6 種色系。類似 Android 購物清單小工具的網頁版。">
+<meta name="theme-color" content="#C8F07C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="購物清單">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --ground:#C8F07C; --ink:#12200A; --soft:#3F5A1C; --track:#A6D05A; --box:#FFFFFF; --chip:#E4F7C4; --accent:#12200A; --on-accent:#C8F07C;
+  }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--ground); color:var(--ink); transition:background .3s,color .3s; }
+  body { font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif; min-height:100vh; }
+  .app { max-width:520px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 18px calc(28px + env(safe-area-inset-bottom)); }
+  header { display:flex; align-items:center; gap:8px; height:44px; }
+  header svg { width:22px; height:22px; }
+  header .label { flex:1; font-size:15px; color:var(--soft); }
+  .icon-btn { width:44px; height:44px; border-radius:50%; border:0; background:var(--accent); color:var(--on-accent); font-size:26px; line-height:1; cursor:pointer; display:grid; place-items:center; }
+  .icon-btn.ghost { background:transparent; color:var(--soft); font-size:14px; width:auto; padding:0 10px; border-radius:22px; border:1.5px solid var(--soft); height:34px; font-weight:600; }
+  h1 { font-size:34px; margin:4px 0 12px; font-weight:800; letter-spacing:0; }
+  .bar-row { display:flex; align-items:center; gap:10px; margin-bottom:16px; }
+  .bar { flex:1; display:flex; gap:4px; height:12px; }
+  .bar span { flex:1; border-radius:6px; background:var(--track); transition:background .25s; }
+  .bar span.on { background:var(--accent); }
+  .bar.solid { background:var(--track); border-radius:6px; overflow:hidden; display:block; }
+  .bar.solid i { display:block; height:100%; background:var(--accent); transition:width .3s; }
+  .pct { font-size:13px; font-weight:600; color:var(--soft); white-space:nowrap; }
+  .add-box { display:flex; gap:8px; margin-bottom:14px; }
+  .add-box input { flex:1; min-width:0; height:46px; border-radius:23px; border:0; padding:0 18px; font-size:16px; background:var(--box); color:var(--ink); outline:2px solid transparent; }
+  .add-box input:focus { outline-color:var(--accent); }
+  .add-box button { height:46px; padding:0 18px; border-radius:23px; border:0; background:var(--accent); color:var(--on-accent); font-size:15px; font-weight:700; cursor:pointer; }
+  .sub { font-size:13px; font-weight:600; color:var(--soft); margin:0 0 8px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; }
+  .chip { height:36px; padding:0 14px; border-radius:18px; border:0; background:var(--box); color:var(--ink); font-size:15px; font-weight:500; cursor:pointer; }
+  .chip:active { transform:scale(.95); }
+  .card { background:var(--box); border-radius:16px; padding:4px 14px; margin-bottom:16px; }
+  .row { display:flex; align-items:center; gap:10px; min-height:50px; border-bottom:1px solid var(--chip); cursor:pointer; user-select:none; }
+  .row:last-child { border-bottom:0; }
+  .row .name { flex:1; font-size:16px; font-weight:500; word-break:break-all; padding:8px 0; }
+  .row.done .name { color:var(--soft); text-decoration:line-through; }
+  .tick { width:24px; height:24px; border-radius:50%; border:2px solid var(--soft); display:grid; place-items:center; flex:none; }
+  .row.done .tick { background:var(--accent); border-color:var(--accent); }
+  .row.done .tick::after { content:""; width:6px; height:11px; border:solid var(--on-accent); border-width:0 2.5px 2.5px 0; transform:rotate(45deg) translate(-1px,-1px); }
+  .row.action { color:var(--soft); font-size:14px; font-weight:600; cursor:pointer; }
+  .row.action.off { opacity:.35; pointer-events:none; }
+  .tag { min-width:42px; height:26px; padding:0 6px; border-radius:9px; background:var(--chip); font-size:12px; font-weight:700; display:grid; place-items:center; flex:none; }
+  .tag.top { background:var(--accent); color:var(--on-accent); }
+  .x { width:34px; height:34px; border:0; background:none; color:var(--soft); font-size:18px; cursor:pointer; flex:none; border-radius:50%; }
+  .x:hover { background:var(--chip); }
+  .empty { padding:18px 0; text-align:center; color:var(--soft); font-size:14px; }
+  .week { margin-bottom:16px; }
+  .bars7 { display:flex; align-items:flex-end; height:40px; }
+  .bars7 div { flex:1; display:flex; justify-content:center; align-items:flex-end; height:100%; }
+  .bars7 b { width:14px; min-height:14px; border-radius:7px; background:var(--track); }
+  .bars7 b.on { background:var(--accent); }
+  .days { display:flex; margin-top:4px; }
+  .days span { flex:1; text-align:center; font-size:12px; color:var(--soft); }
+  .days span.today { color:var(--ink); font-weight:700; }
+  .themes { display:flex; flex-wrap:wrap; gap:10px; margin:6px 0 16px; }
+  .sw { width:34px; height:34px; border-radius:50%; border:2px solid var(--soft); cursor:pointer; padding:0; }
+  .sw.on { outline:3px solid var(--accent); outline-offset:2px; }
+  .tools { display:flex; flex-wrap:wrap; gap:8px; }
+  .toast { position:fixed; left:50%; bottom:calc(24px + env(safe-area-inset-bottom)); transform:translateX(-50%) translateY(120px); background:var(--accent); color:var(--on-accent); padding:10px 18px; border-radius:20px; font-size:14px; font-weight:600; transition:transform .25s; z-index:9; max-width:90vw; }
+  .toast.show { transform:translateX(-50%) translateY(0); }
+  .hint { font-size:13px; color:var(--soft); line-height:1.6; margin-top:10px; }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.4); display:none; align-items:center; justify-content:center; z-index:10; padding:20px; }
+  .modal.show { display:flex; }
+  .modal > div { background:var(--box); color:var(--ink); border-radius:18px; padding:20px; max-width:340px; width:100%; }
+  .modal p { margin:0 0 16px; font-size:16px; line-height:1.5; }
+  .modal .btns { display:flex; gap:8px; justify-content:flex-end; }
+  .modal .btns button { height:42px; padding:0 18px; border-radius:21px; border:0; font-size:15px; font-weight:700; cursor:pointer; background:var(--chip); color:var(--ink); }
+  .modal .btns .ok { background:var(--accent); color:var(--on-accent); }
+  .chip { -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; position:relative; }
+  .chip.pinned::after { content:""; position:absolute; top:5px; right:6px; width:6px; height:6px; border-radius:50%; background:var(--accent); }
+  .sub-row { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; }
+  .sub-row .sub { margin:0; }
+  .link-btn { border:0; background:none; color:var(--ink); font-size:14px; font-weight:700; text-decoration:underline; text-underline-offset:3px; cursor:pointer; padding:10px 4px; }
+  .sheet { position:fixed; inset:0; background:var(--ground); overflow-y:auto; z-index:8; display:none; }
+  .sheet.show { display:block; }
+  .sheet h2 { flex:1; font-size:22px; margin:0; }
+  .mrow { display:flex; align-items:center; gap:4px; min-height:52px; border-bottom:1px solid var(--chip); }
+  .mrow:last-child { border-bottom:0; }
+  .mrow .name { flex:1; font-size:16px; font-weight:500; word-break:break-all; padding:8px 4px; }
+  .mrow .tag { margin-right:2px; }
+  .mb { width:36px; height:36px; border:0; border-radius:50%; background:none; color:var(--soft); cursor:pointer; display:grid; place-items:center; flex:none; padding:0; }
+  .mb:hover { background:var(--chip); }
+  .mb:disabled { opacity:.25; cursor:default; background:none; }
+  .mb svg { width:18px; height:18px; }
+  .mb.on { color:var(--ink); background:var(--chip); }
+  .gap { height:8px; }
+  details summary { cursor:pointer; font-size:13px; font-weight:600; color:var(--soft); margin-bottom:8px; }
+  /* 說明區、廣告空位、頁尾 */
+  .info { margin-top:40px; padding-top:24px; border-top:1.5px solid var(--track); font-size:15px; line-height:1.75; }
+  .info h2 { font-size:20px; margin:0 0 10px; }
+  .info h3 { font-size:16px; margin:18px 0 4px; }
+  .info section { margin-bottom:28px; }
+  .info ol, .info ul { padding-left:1.3em; margin:0; }
+  .info li { margin-bottom:6px; }
+  .info p { margin:0 0 8px; }
+  .info .faq h3 { margin-top:14px; }
+  .info .faq p { color:var(--soft); }
+  .ad-slot { margin:32px 0 0; }
+  .ad-slot:empty { display:none; }
+  .site-foot { margin-top:32px; padding-top:20px; border-top:1.5px solid var(--track); font-size:14px; line-height:1.7; color:var(--soft); }
+  .site-foot h2 { font-size:16px; color:var(--ink); margin:0 0 6px; }
+  .site-foot p { margin:0 0 8px; }
+  .site-foot .icon-btn.ghost { margin:4px 0 10px; }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebApplication",
+      "name": "購物清單",
+      "url": "https://chungyilin2005-sys.github.io/shopping-list/",
+      "applicationCategory": "LifestyleApplication",
+      "operatingSystem": "iOS, Android, Windows, macOS",
+      "inLanguage": "zh-TW",
+      "description": "免註冊、可離線的手機購物清單：逐項打勾，買過的自動記成常買，下次點一下就加回清單。",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "TWD" }
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "我的清單存在哪裡？換手機還會在嗎？",
+          "acceptedAnswer": { "@type": "Answer", "text": "資料只存在你自己的手機瀏覽器裡，不會上傳到任何伺服器。換手機、換瀏覽器或清除瀏覽器資料，清單就會不見。換之前請先在「備份與還原」按「匯出備份」，到新手機再「匯入備份」。" } },
+        { "@type": "Question", "name": "需要註冊或下載 App 嗎？",
+          "acceptedAnswer": { "@type": "Answer", "text": "不需要。用瀏覽器打開就能用，也可以加到手機主畫面，用起來像 App。" } },
+        { "@type": "Question", "name": "沒有網路可以用嗎？",
+          "acceptedAnswer": { "@type": "Answer", "text": "可以。打開過一次之後，在賣場收訊不好或沒有網路時也能開啟和打勾。" } },
+        { "@type": "Question", "name": "可以和家人共用同一份清單嗎？",
+          "acceptedAnswer": { "@type": "Answer", "text": "目前不能即時同步，每支手機各自一份。可以按「匯出備份」把 .json 檔傳給家人，對方再按「匯入備份」。" } },
+        { "@type": "Question", "name": "要收費嗎？",
+          "acceptedAnswer": { "@type": "Answer", "text": "免費使用。" } }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div class="app">
+  <header>
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"><path d="M4.4 6.8L15.6 6.8L16.6 17L3.4 17ZM7 9L7 5.8C7 4.1 8.3 2.8 10 2.8C11.7 2.8 13 4.1 13 5.8L13 9"/></svg>
+    <span class="label" id="label">購物</span>
+    <button class="icon-btn" id="focusAdd" aria-label="新增">+</button>
+  </header>
+
+  <h1 id="hero">沒有待買</h1>
+  <div class="bar-row" id="barRow" hidden><div class="bar" id="bar"></div><span class="pct" id="pct"></span></div>
+
+  <form class="add-box" id="addForm">
+    <input id="addInput" placeholder="要買什麼？多樣用、分開" autocomplete="off" enterkeyhint="done">
+    <button type="submit">加入</button>
+  </form>
+
+  <div id="quickWrap">
+    <div class="sub-row"><p class="sub">常買 · 點一下加入</p><button class="link-btn" data-manage="1">管理常買</button></div>
+    <div class="chips" id="chips"></div>
+  </div>
+
+  <div class="card" id="list"></div>
+
+  <div id="moreWrap">
+    <p class="sub">其他常買</p>
+    <div class="card" id="more"></div>
+  </div>
+
+  <div class="week">
+    <p class="sub" id="weekTitle">這 7 天買了 0 項</p>
+    <div class="bars7" id="bars7"></div>
+    <div class="days" id="days"></div>
+  </div>
+
+  <p class="sub" id="themeTitle">色系</p>
+  <div class="themes" id="themes"></div>
+
+  <details>
+    <summary>備份與還原</summary>
+    <div class="tools">
+      <button class="icon-btn ghost" id="exportBtn">匯出備份</button>
+      <button class="icon-btn ghost" id="copyBtn">複製備份文字</button>
+      <button class="icon-btn ghost" id="importBtn">匯入備份</button>
+      <button class="icon-btn ghost" id="resetBtn">全部重設</button>
+      <input type="file" id="importFile" accept="application/json,.json" hidden>
+    </div>
+    <p class="hint">資料只存在這支手機的瀏覽器裡。換手機或清除瀏覽器資料前，先按「匯出備份」存一份 .json 檔（也可以按「複製備份文字」貼到記事本存起來）。</p>
+  </details>
+
+  <!-- ===== 說明區（給使用者看，也讓搜尋引擎看得懂這個網頁在做什麼） ===== -->
+  <article class="info" id="info">
+    <section>
+      <h2>購物清單怎麼用</h2>
+      <ol>
+        <li>在上面的輸入框打要買的東西，按「加入」。一次要加很多樣，可以用頓號或逗號分開，例如「牛奶、雞蛋、吐司」。</li>
+        <li>在賣場買到一樣，就點那一行打勾；上方的進度條會顯示已經買了幾成。</li>
+        <li>買過的東西會自動記成「常買」，下次點一下就能加回清單，不用重打。</li>
+        <li>買完後點「清除已買」，清單就只剩下還沒買的。</li>
+        <li>按「管理常買」可以釘選最常買的品項、調整順序或刪除不需要的。</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>特色</h2>
+      <ul>
+        <li><strong>免註冊、免下載：</strong>用手機瀏覽器打開就能用。</li>
+        <li><strong>沒網路也能開：</strong>打開過一次之後，在賣場收訊不好也照樣能看清單、打勾。</li>
+        <li><strong>自動記住常買：</strong>依購買次數排序，也能自己釘選放在最前面。</li>
+        <li><strong>7 天紀錄：</strong>看看這週買了多少樣東西。</li>
+        <li><strong>6 種色系：</strong>萊姆綠、天空藍、蜜桃橘、薰衣草、櫻花粉、簡約灰。</li>
+        <li><strong>重視隱私：</strong>清單不會上傳到任何伺服器，只存在你的瀏覽器。</li>
+      </ul>
+    </section>
+
+    <section class="faq">
+      <h2>常見問題</h2>
+      <h3>我的清單存在哪裡？換手機還會在嗎？</h3>
+      <p>資料只存在你自己的手機瀏覽器裡，不會上傳到任何伺服器。換手機、換瀏覽器或清除瀏覽器資料，清單就會不見。換之前請先在「備份與還原」按「匯出備份」，到新手機再「匯入備份」。</p>
+      <h3>需要註冊或下載 App 嗎？</h3>
+      <p>不需要。用瀏覽器打開就能用，也可以加到手機主畫面，用起來像 App（方法在頁面最下面）。</p>
+      <h3>沒有網路可以用嗎？</h3>
+      <p>可以。打開過一次之後，在賣場收訊不好或沒有網路時也能開啟和打勾。</p>
+      <h3>可以和家人共用同一份清單嗎？</h3>
+      <p>目前不能即時同步，每支手機各自一份。可以按「匯出備份」把 .json 檔傳給家人，對方再按「匯入備份」。</p>
+      <h3>要收費嗎？</h3>
+      <p>免費使用。</p>
+    </section>
+  </article>
+
+  <!--
+    ===== 廣告空位 =====
+    之後若要放廣告，把廣告程式碼放進下面這個 div 裡。
+    ・刻意放在頁面最下方，離清單打勾和常買按鈕很遠，避免誤觸。
+    ・現在是空的，不會顯示（.ad-slot:empty 隱藏）。
+    ・放廣告後建議幫它設定 min-height，避免載入時畫面跳動。
+    ・sw.js 不會攔截或快取廣告網域，不用改 sw.js。
+  -->
+  <div class="ad-slot" id="adSlot"></div>
+
+  <!-- ===== 頁尾：加到主畫面說明（不會自動跳出安裝提示） ===== -->
+  <footer class="site-foot">
+    <h2>加到手機主畫面</h2>
+    <p><strong>iPhone / iPad：</strong>用 Safari 開啟本頁 → 點下方「分享」按鈕 → 選「加入主畫面」。</p>
+    <p><strong>Android：</strong>用 Chrome 開啟本頁 → 點右上角選單「⋮」→ 選「安裝應用程式」或「加到主畫面」。</p>
+    <button class="icon-btn ghost" id="installBtn" hidden>安裝到主畫面</button>
+    <p>加到主畫面後，點圖示就能像 App 一樣全螢幕開啟，沒網路也能用。</p>
+  </footer>
+</div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <div class="app">
+    <header><h2 id="sheetTitle">管理常買</h2><button class="icon-btn" id="sheetDone" style="width:auto;padding:0 18px;border-radius:22px;font-size:15px;font-weight:700">完成</button></header>
+    <p class="hint" style="margin:6px 0 14px">釘選的品項固定排在最前面，可以用上下箭頭調整順序；沒釘選的依使用次數自動排序。在這裡新增的品項只會加到常買，不會加進購物清單。</p>
+    <form class="add-box" id="pinForm">
+      <input id="pinInput" placeholder="新增常買，多樣用、分開" autocomplete="off" enterkeyhint="done">
+      <button type="submit">新增</button>
+    </form>
+    <p class="sub" id="pinnedTitle">釘選</p>
+    <div class="card" id="mPinned"></div>
+    <p class="sub" id="autoTitle">依次數排序</p>
+    <div class="card" id="mAuto"></div>
+    <div id="hiddenWrap">
+      <p class="sub">已移除的預設品項 · 點一下救回</p>
+      <div class="chips" id="mHidden"></div>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div><p id="modalText"></p><div class="btns"><button id="modalNo">取消</button><button class="ok" id="modalOk">確定</button></div></div></div>
+
+<script>
+// ===== 色系（與小工具相同的 6 組）=====
+const THEMES = [
+  { name:"萊姆綠", ground:"#C8F07C", ink:"#12200A", soft:"#3F5A1C", track:"#A6D05A", chip:"#E4F7C4" },
+  { name:"天空藍", ground:"#A8D8FF", ink:"#0A1A2A", soft:"#2B4A66", track:"#7DB8EA", chip:"#DCEFFF" },
+  { name:"蜜桃橘", ground:"#FFC59A", ink:"#2A1206", soft:"#6A3A1C", track:"#F0A06A", chip:"#FFE6D3" },
+  { name:"薰衣草", ground:"#D9C8FF", ink:"#1A0F33", soft:"#4A3A70", track:"#B9A2F0", chip:"#EEE6FF" },
+  { name:"櫻花粉", ground:"#FFC2D6", ink:"#2A0A16", soft:"#6E2E46", track:"#F29BB8", chip:"#FFE3EC" },
+  { name:"簡約灰", ground:"#E6E6E1", ink:"#111111", soft:"#4A4A4A", track:"#C4C4BD", chip:"#DCDCD5" },
+];
+const START = ["香菇", "米", "紅蘿蔔"];
+const PRESETS = ["牛奶","雞蛋","吐司","香蕉","青菜","豆腐","雞肉","豬肉","洋蔥","蘋果","優格","衛生紙","洗碗精","米","香菇","紅蘿蔔"];
+const BASE_TITLE = document.title;
+const MAX_SAVED = 40, MAX_ITEMS = 200, KEY = "shopping-list-pwa-v1";
+
+// ===== 存取 =====
+const fresh = () => ({ pins: [], items: START.map((name, i) => ({ id: i + 1, name, done: false })), saved: START.map((name, i) => ({ name, n: 1, at: i })), next: START.length + 1, log: {}, hidden: [], theme: 0 });
+let st;
+try { st = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { st = fresh(); }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { toast("無法儲存（瀏覽器不允許）"); } };
+
+// ===== 工具 =====
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const dayNum = (t = Date.now()) => { const d = new Date(t); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); };
+let toastTimer;
+const toast = msg => { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 1800); };
+
+const ask = (text, yes) => { $("modalText").textContent = text; $("modal").classList.add("show"); $("modalOk").onclick = () => { $("modal").classList.remove("show"); yes(); }; $("modalNo").onclick = () => $("modal").classList.remove("show"); };
+
+// 一次打很多樣：用、，,；; ・ • 或換行分開；中文句子裡的空白也當分隔
+const splitText = text => {
+  const cjk = /[\u3400-\u9FFF]/.test(text);
+  return text.replace(/^.*?[:：]/, m => (/買|清單|要/.test(m) ? "" : m))
+    .split(cjk ? /[、，,；;・•·\n]+|\s+/ : /[、，,；;・•·\n]+/)
+    .map(w => w.replace(/^[-*\s。.]+|[。.!！\s]+$/g, "").trim()).filter(Boolean);
+};
+
+// 常買清單：釘選的在前（照自訂順序），其餘依次數；再補上沒移除的預設品項
+const poolOf = () => {
+  const hidden = new Set(st.hidden || []), pins = st.pins || [], byName = new Map(st.saved.map(x => [x.name, x]));
+  const alive = nm => byName.has(nm) || (PRESETS.includes(nm) && !hidden.has(nm));
+  const pinned = pins.filter(alive).map(nm => ({ ...(byName.get(nm) || { name: nm, n: 0, at: 0 }), pin: true }));
+  const ps = new Set(pins);
+  const rest = [...st.saved.filter(x => !ps.has(x.name)), ...PRESETS.filter(nm => !byName.has(nm) && !hidden.has(nm) && !ps.has(nm)).map(nm => ({ name: nm, n: 0, at: 0 }))];
+  return [...pinned, ...rest];
+};
+
+const remember = name => {
+  const now = Date.now(), old = st.saved.find(x => x.name === name);
+  if (old) { old.n += 1; old.at = now; } else st.saved.push({ name, n: 1, at: now });
+  st.saved.sort((a, b) => b.n - a.n || b.at - a.at);
+  const pins = st.pins || [];
+  st.saved = st.saved.filter((x, i) => i < MAX_SAVED || pins.includes(x.name));
+  st.hidden = (st.hidden || []).filter(h => h !== name);
+};
+const put = name => {
+  const on = st.items.find(x => x.name === name);
+  if (on) on.done = false;
+  else { if (st.items.length >= MAX_ITEMS) { toast("清單已滿"); return false; } st.items.push({ id: st.next++, name, done: false }); }
+  remember(name); return true;
+};
+
+// ===== 動作 =====
+const act = {
+  add(text) { const words = splitText(text); if (!words.length) return; words.forEach(put); save(); render(); toast("已加入 " + words.length + " 項"); },
+  quick(name) { put(name); save(); render(); toast("已加入 " + name); },
+  toggle(id) {
+    const it = st.items.find(x => x.id === id); if (!it) return;
+    it.done = !it.done;
+    const today = dayNum(), log = { ...(st.log || {}) };
+    log[today] = Math.max(0, (log[today] || 0) + (it.done ? 1 : -1));
+    for (const d of Object.keys(log)) if (+d < today - 60) delete log[d];
+    st.log = log; save(); render();
+  },
+  clear() { const n = st.items.filter(x => x.done).length; st.items = st.items.filter(x => !x.done); save(); render(); if (n) toast("已清除 " + n + " 項"); },
+  pinAdd(text) {
+    const words = splitText(text); if (!words.length) return;
+    const pins = (st.pins || []).filter(nm => !words.includes(nm));
+    st.pins = [...words, ...pins];
+    words.forEach(nm => {
+      if (!st.saved.some(x => x.name === nm) && !PRESETS.includes(nm)) st.saved.push({ name: nm, n: 0, at: Date.now() });
+      st.hidden = (st.hidden || []).filter(h => h !== nm);
+    });
+    save(); render(); toast("已新增常買 " + words.length + " 項");
+  },
+  pin(name) {
+    const pins = st.pins || [];
+    st.pins = pins.includes(name) ? pins.filter(x => x !== name) : [...pins, name];
+    save(); render();
+  },
+  move(name, dir) {
+    const pins = [...(st.pins || [])], i = pins.indexOf(name), j = i + dir;
+    if (i < 0 || j < 0 || j >= pins.length) return;
+    [pins[i], pins[j]] = [pins[j], pins[i]]; st.pins = pins; save(); render();
+  },
+  restore(name) { st.hidden = (st.hidden || []).filter(h => h !== name); save(); render(); toast("已救回 " + name); },
+  forget(name) {
+    st.pins = (st.pins || []).filter(x => x !== name);
+    st.saved = st.saved.filter(x => x.name !== name);
+    if (PRESETS.includes(name)) st.hidden = [...new Set([...(st.hidden || []), name])];
+    save(); render(); toast("已移除常買：" + name);
+  },
+  theme(i) { st.theme = i; save(); render(); },
+};
+
+// ===== 畫面 =====
+function applyTheme() {
+  const K = THEMES[(st.theme || 0) % THEMES.length], r = document.documentElement.style;
+  r.setProperty("--ground", K.ground); r.setProperty("--ink", K.ink); r.setProperty("--soft", K.soft);
+  r.setProperty("--track", K.track); r.setProperty("--chip", K.chip); r.setProperty("--accent", K.ink); r.setProperty("--on-accent", K.ground);
+  document.querySelector('meta[name="theme-color"]').setAttribute("content", K.ground);
+  return K;
+}
+
+const tagOf = p => p.pin ? "釘選" : p.n === 0 ? (PRESETS.includes(p.name) ? "預設" : "新增") : p.n > 99 ? "99+" : p.n + "次";
+const ICON = {
+  pin: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h6l-1 5 3 3H5l3-3zM10 11v6"/></svg>',
+  up: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5-5 5 5"/></svg>',
+  down: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"/></svg>',
+  del: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg>',
+};
+function renderManage() {
+  const pool = poolOf(), pinned = pool.filter(p => p.pin), auto = pool.filter(p => !p.pin);
+  const row = (p, i, n) => '<div class="mrow"><button class="mb' + (p.pin ? " on" : "") + '" data-pin="' + esc(p.name) + '" aria-label="' + (p.pin ? "取消釘選 " : "釘選 ") + esc(p.name) + '" aria-pressed="' + !!p.pin + '">' + ICON.pin + '</button>'
+    + '<span class="name">' + esc(p.name) + '</span>'
+    + (p.pin ? '<button class="mb" data-up="' + esc(p.name) + '" aria-label="往上移"' + (i === 0 ? " disabled" : "") + '>' + ICON.up + '</button><button class="mb" data-down="' + esc(p.name) + '" aria-label="往下移"' + (i === n - 1 ? " disabled" : "") + '>' + ICON.down + '</button>'
+      : '<span class="tag">' + tagOf(p) + '</span>')
+    + '<button class="mb" data-del="' + esc(p.name) + '" aria-label="刪除常買 ' + esc(p.name) + '">' + ICON.del + '</button></div>';
+  $("pinnedTitle").textContent = "釘選 · " + pinned.length + " 項";
+  $("mPinned").innerHTML = pinned.length ? pinned.map((p, i) => row(p, i, pinned.length)).join("") : '<div class="empty">還沒有釘選。點左邊的圖釘，就會固定排在最前面</div>';
+  $("autoTitle").textContent = "依次數排序 · " + auto.length + " 項";
+  $("mAuto").innerHTML = auto.length ? auto.map((p, i) => row(p, i, auto.length)).join("") : '<div class="empty">沒有其他常買</div>';
+  const hid = (st.hidden || []).filter(h => PRESETS.includes(h));
+  $("hiddenWrap").hidden = !hid.length;
+  $("mHidden").innerHTML = hid.map(h => '<button class="chip" data-restore="' + esc(h) + '">＋ ' + esc(h) + '</button>').join("");
+}
+const openManage = () => { renderManage(); $("sheet").classList.add("show"); $("sheet").scrollTop = 0; document.body.style.overflow = "hidden"; };
+const closeManage = () => { $("sheet").classList.remove("show"); document.body.style.overflow = ""; };
+
+function render() {
+  const K = applyTheme();
+  const items = st.items, got = items.filter(x => x.done).length, left = items.length - got, n = items.length;
+  $("hero").textContent = left ? left + " 項待買" : n ? "都買齊了" : "沒有待買";
+  $("label").textContent = n >= MAX_ITEMS ? "已滿" : "購物";
+  document.title = (left ? "（" + left + "）" : "") + BASE_TITLE;
+
+  // 進度條
+  $("barRow").hidden = !n;
+  const bar = $("bar");
+  if (n > 24) { bar.className = "bar solid"; bar.innerHTML = '<i style="width:' + (got / n * 100) + '%"></i>'; }
+  else { bar.className = "bar"; bar.innerHTML = items.map((_, i) => '<span class="' + (i < got ? "on" : "") + '"></span>').join(""); }
+  $("pct").textContent = "已買 " + (n ? Math.round(got / n * 100) : 0) + "%";
+
+  // 常買來源：買過的（依次數）＋還沒移除的預設
+  const onList = new Set(items.map(x => x.name)), pool = poolOf();
+  const picks = pool.filter(x => !onList.has(x.name));
+  const top = picks.slice(0, 8), rest = picks.slice(8);
+
+  $("quickWrap").hidden = false;
+  $("chips").innerHTML = top.length ? top.map(p => '<button class="chip' + (p.pin ? " pinned" : "") + '" data-quick="' + esc(p.name) + '" aria-label="加入 ' + esc(p.name) + '">' + esc(p.name) + '</button>').join("") : '<span class="hint" style="margin:0">常買都已在清單上</span>';
+
+  // 清單（未買在前、已買在後）
+  const ordered = [...items.filter(x => !x.done), ...items.filter(x => x.done)];
+  $("list").innerHTML = ordered.length
+    ? ordered.map(it => '<div class="row' + (it.done ? " done" : "") + '" data-toggle="' + it.id + '" role="checkbox" aria-checked="' + it.done + '" tabindex="0"><span class="name">' + esc(it.name) + '</span><span class="tick" aria-label="' + (it.done ? "已買" : "待買") + '"></span></div>').join("")
+      + '<div class="row action' + (got ? "" : " off") + '" data-clear="1">🧹 ' + (got ? "清除已買 " + got + " 項" : "清除已買") + '</div>'
+    : '<div class="empty">清單是空的，從上面輸入或點常買加入</div>';
+
+  // 其他常買（可移除）
+  $("moreWrap").hidden = !rest.length;
+  $("more").innerHTML = rest.map(p => '<div class="row" data-quick="' + esc(p.name) + '"><span class="tag' + (p.pin ? " top" : "") + '">' + tagOf(p) + '</span><span class="name">' + esc(p.name) + '</span><button class="x" data-forget="' + esc(p.name) + '" aria-label="刪除常買 ' + esc(p.name) + '">✕</button></div>').join("");
+  if ($("sheet").classList.contains("show")) renderManage();
+  // 7 天紀錄
+  const today = dayNum(), days = Array.from({ length: 7 }, (_, i) => today - 6 + i), log = st.log || {};
+  const vals = days.map(d => log[d] || 0), most = Math.max(1, ...vals), week = vals.reduce((a, b) => a + b, 0);
+  $("weekTitle").textContent = "這 7 天買了 " + week + " 項";
+  $("bars7").innerHTML = days.map((d, i) => '<div><b class="' + (vals[i] > 0 || d === today ? "on" : "") + '" style="height:' + Math.max(14, vals[i] / most * 40) + 'px"></b></div>').join("");
+  const wk = ["日","一","二","三","四","五","六"];
+  $("days").innerHTML = days.map(d => '<span class="' + (d === today ? "today" : "") + '">' + (d === today ? "今天" : wk[new Date(d * 86400000).getUTCDay()]) + '</span>').join("");
+
+  // 色系
+  $("themeTitle").textContent = "色系 · " + K.name;
+  $("themes").innerHTML = THEMES.map((t, i) => '<button class="sw' + (i === (st.theme || 0) ? " on" : "") + '" style="background:' + t.ground + '" data-theme="' + i + '" aria-label="換成 ' + t.name + '"></button>').join("");
+}
+
+// ===== 事件 =====
+// 長按上方常買鈕可移除（iPhone、Android、電腦右鍵都可以）
+let lp, lpFired = false;
+const lpAsk = c => { lpFired = true; clearTimeout(lp); ask("從常買移除「" + c.dataset.quick + "」？", () => act.forget(c.dataset.quick)); };
+document.addEventListener("pointerdown", e => { const c = e.target.closest(".chip[data-quick]"); if (!c) return; lpFired = false; clearTimeout(lp); lp = setTimeout(() => { if (!lpFired) lpAsk(c); }, 550); });
+for (const x of ["pointerup", "pointercancel"]) document.addEventListener(x, () => clearTimeout(lp));
+document.addEventListener("contextmenu", e => { const c = e.target.closest(".chip[data-quick]"); if (c) { e.preventDefault(); if (!lpFired) lpAsk(c); } });
+
+document.addEventListener("click", e => {
+  if (lpFired && e.target.closest(".chip[data-quick]")) { lpFired = false; e.preventDefault(); return; }
+  if (e.target.closest("[data-manage]")) return openManage();
+  const pn = e.target.closest("[data-pin]"); if (pn) return act.pin(pn.dataset.pin);
+  const up = e.target.closest("[data-up]"); if (up) return act.move(up.dataset.up, -1);
+  const dn = e.target.closest("[data-down]"); if (dn) return act.move(dn.dataset.down, 1);
+  const dl = e.target.closest("[data-del]"); if (dl) return ask("從常買刪除「" + dl.dataset.del + "」？", () => act.forget(dl.dataset.del));
+  const rs = e.target.closest("[data-restore]"); if (rs) return act.restore(rs.dataset.restore);
+  const f = e.target.closest("[data-forget]"); if (f) { e.stopPropagation(); act.forget(f.dataset.forget); return; }
+  const q = e.target.closest("[data-quick]"); if (q) return act.quick(q.dataset.quick);
+  const t = e.target.closest("[data-toggle]"); if (t) return act.toggle(+t.dataset.toggle);
+  if (e.target.closest("[data-clear]")) return act.clear();
+  const th = e.target.closest("[data-theme]"); if (th) return act.theme(+th.dataset.theme);
+});
+document.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.toggle) { e.preventDefault(); act.toggle(+e.target.dataset.toggle); }
+});
+$("addForm").addEventListener("submit", e => { e.preventDefault(); const v = $("addInput").value; $("addInput").value = ""; act.add(v); });
+$("pinForm").addEventListener("submit", e => { e.preventDefault(); const v = $("pinInput").value; $("pinInput").value = ""; act.pinAdd(v); });
+$("sheetDone").addEventListener("click", closeManage);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && $("sheet").classList.contains("show") && !$("modal").classList.contains("show")) closeManage(); });
+$("focusAdd").addEventListener("click", () => { $("addInput").focus(); $("addInput").scrollIntoView({ block: "center", behavior: "smooth" }); });
+
+// 備份
+let dl = null;
+try { window.claude?.use?.("downloads").then(d => { dl = d; }).catch(() => {}); } catch (_) {}
+$("exportBtn").addEventListener("click", async () => {
+  const d = new Date(), stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+  const filename = "購物清單備份_" + stamp + ".json", data = JSON.stringify(st, null, 2);
+  if (dl) { try { await dl.save({ filename, data }); toast("已匯出備份"); } catch (_) { toast("沒有存檔"); } return; }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], { type: "application/json" }));
+  a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+$("copyBtn").addEventListener("click", async () => { try { await navigator.clipboard.writeText(JSON.stringify(st)); toast("已複製備份文字"); } catch (_) { toast("無法複製"); } });
+$("importBtn").addEventListener("click", () => $("importFile").click());
+$("importFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!Array.isArray(d.items) || !Array.isArray(d.saved)) throw 0;
+    st = { ...fresh(), ...d }; save(); render(); toast("已還原備份");
+  } catch (_) { toast("檔案格式不對"); }
+  e.target.value = "";
+});
+$("resetBtn").addEventListener("click", () => { ask("清空清單與常買紀錄，回到初始狀態？", () => { st = fresh(); save(); render(); toast("已重設"); }); });
+
+// 其他分頁改了資料就同步
+window.addEventListener("storage", e => { if (e.key === KEY) { try { st = JSON.parse(e.newValue) || fresh(); render(); } catch (_) {} } });
+
+// ===== PWA：安裝與離線 =====
+// 不主動跳安裝提示：攔下瀏覽器的提示，只在頁尾「加到手機主畫面」顯示按鈕，使用者自己按才安裝
+let deferred;
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; $("installBtn").hidden = false; });
+$("installBtn").addEventListener("click", async () => { if (!deferred) return; deferred.prompt(); await deferred.userChoice; deferred = null; $("installBtn").hidden = true; });
+window.addEventListener("appinstalled", () => { $("installBtn").hidden = true; toast("已安裝到主畫面"); });
+if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (_) {} }
+
+render();
+</script>
+</body>
+</html>
