@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>購物清單｜免註冊、可離線的手機買菜清單</title>
+<title>購物清單｜免註冊、可離線的手機買菜清單與庫存提醒</title>
 <!-- NoUploadWeb：搜尋與分享用的說明 -->
 <meta property="og:site_name" content="NoUploadWeb">
-<meta name="description" content="免費的手機購物清單網頁：輸入要買的東西逐項打勾，買過的自動記成常買、下次點一下就加回清單。免註冊、免下載，沒網路也能用，可加到手機主畫面。資料只存在你自己的瀏覽器。">
+<meta name="description" content="免費的手機購物清單網頁：輸入要買的東西逐項打勾，買過的自動記成常買、下次點一下就加回清單；還能記錄家裡庫存，快用完時提醒補貨。免註冊、免下載，沒網路也能用，可加到手機主畫面。資料只存在你自己的瀏覽器。">
 <link rel="canonical" href="https://nouploadweb.com/shopping-list/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="購物清單｜免註冊、可離線的手機買菜清單">
-<meta property="og:description" content="輸入要買的東西逐項打勾，買過的自動記成常買。免註冊、沒網路也能用。">
+<meta property="og:title" content="購物清單｜免註冊、可離線的手機買菜清單與庫存提醒">
+<meta property="og:description" content="輸入要買的東西逐項打勾，買過的自動記成常買；庫存快用完時提醒補貨。免註冊、沒網路也能用。">
 <meta property="og:url" content="https://nouploadweb.com/shopping-list/">
 <meta property="og:image" content="https://nouploadweb.com/shopping-list/icon-512.png">
 <meta property="og:locale" content="zh_TW">
-<meta name="claude:search" content="手機用的購物清單網頁，可安裝成 PWA 離線使用。輸入待買品項逐項打勾，買過的自動存成常買，點一下就加回清單，另有已買進度條、7 天紀錄與 6 種色系。類似 Android 購物清單小工具的網頁版。">
+<meta name="claude:search" content="手機用的購物清單網頁，可安裝成 PWA 離線使用。輸入待買品項逐項打勾，買過的自動存成常買，點一下就加回清單，另有庫存管理：依用完天數自動推算，快用完時提醒補貨並顯示在主畫面圖示上，還有已買進度條、7 天紀錄與 6 種色系。類似 Android 購物清單小工具的網頁版。">
 <meta name="theme-color" content="#C8F07C">
 <script>
 // 在畫面出來前就套用上次選的色系，讓手機上下兩條（主題色）一開機就是對的顏色
@@ -71,6 +71,12 @@
   .tick { width:24px; height:24px; border-radius:50%; border:2px solid var(--soft); display:grid; place-items:center; flex:none; }
   .row.done .tick { background:var(--accent); border-color:var(--accent); }
   .row.done .tick::after { content:""; width:6px; height:11px; border:solid var(--on-accent); border-width:0 2.5px 2.5px 0; transform:rotate(45deg) translate(-1px,-1px); }
+  .row { -webkit-touch-callout:none; touch-action:pan-y; }
+  .grip { width:16px; flex:none; color:var(--soft); opacity:.55; display:grid; place-items:center; margin-left:-4px; }
+  .grip svg { width:16px; height:16px; }
+  .row.lift { position:relative; z-index:5; background:var(--box); box-shadow:0 10px 28px rgba(0,0,0,.22); border-radius:12px; border-bottom-color:transparent; }
+  .row.lift .grip { opacity:1; color:var(--ink); }
+  body.dragging { user-select:none; -webkit-user-select:none; }
   .row.action { color:var(--soft); font-size:14px; font-weight:600; cursor:pointer; }
   .row.action.off { opacity:.35; pointer-events:none; }
   .tag { min-width:42px; height:26px; padding:0 6px; border-radius:9px; background:var(--chip); font-size:12px; font-weight:700; display:grid; place-items:center; flex:none; }
@@ -118,6 +124,37 @@
   .mb svg { width:18px; height:18px; }
   .mb.on { color:var(--ink); background:var(--chip); }
   .gap { height:8px; }
+  .alert { background:var(--accent); color:var(--on-accent); border-radius:18px; padding:14px 16px; margin-bottom:16px; }
+  .alert-head { display:flex; align-items:center; gap:8px; margin-bottom:10px; }
+  .alert-head b { flex:1; font-size:17px; }
+  .alert-head button { height:36px; padding:0 14px; border-radius:18px; border:0; background:var(--on-accent); color:var(--accent); font-size:14px; font-weight:700; cursor:pointer; }
+  .alert .chips { margin:0; }
+  .alert .chip { background:var(--on-accent); color:var(--accent); height:auto; min-height:36px; padding:6px 14px; }
+  .alert .chip small { font-weight:500; opacity:.75; margin-left:4px; }
+  .alert .chip.on-list { background:transparent; color:var(--on-accent); border:1.5px solid var(--on-accent); cursor:default; }
+  .stk { padding:12px 0; border-bottom:1px solid var(--chip); }
+  .stk:last-child { border-bottom:0; }
+  .stk-top { display:flex; align-items:center; gap:8px; }
+  .stk-name { flex:1; font-size:16px; font-weight:600; background:none; border:0; padding:4px 0; text-align:left; color:var(--ink); cursor:pointer; font-family:inherit; }
+  .stk-left { font-size:13px; font-weight:600; color:var(--soft); white-space:nowrap; }
+  .stk-left.due { color:#C0392B; }
+  .meter { height:8px; border-radius:4px; background:var(--chip); overflow:hidden; margin:8px 0 10px; }
+  .meter i { display:block; height:100%; background:var(--accent); border-radius:4px; }
+  .meter i.due { background:#C0392B; }
+  .levels { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+  .levels button { height:36px; border-radius:10px; border:1.5px solid var(--chip); background:none; color:var(--ink); font-size:13px; font-weight:600; cursor:pointer; padding:0; }
+  .levels button.on { background:var(--accent); color:var(--on-accent); border-color:var(--accent); }
+  .stk-note { font-size:12px; color:var(--soft); margin-top:6px; }
+  .field { display:flex; align-items:center; gap:8px; margin:10px 0; font-size:15px; }
+  .field label { flex:1; }
+  .field input, .field select { width:110px; height:40px; border-radius:10px; border:1.5px solid var(--chip); padding:0 10px; font-size:16px; background:var(--box); color:var(--ink); }
+  .stk-add { display:flex; gap:6px; margin:12px 0 4px; }
+  .stk-add input { min-width:0; height:42px; border-radius:21px; border:0; padding:0 14px; font-size:16px; background:var(--box); color:var(--ink); }
+  .stk-add input#stkName { flex:1; }
+  .stk-add input#stkDays { width:76px; flex:none; }
+  .stk-add button { height:42px; padding:0 14px; border-radius:21px; border:0; background:var(--accent); color:var(--on-accent); font-weight:700; font-size:14px; cursor:pointer; }
+  .notify-box { background:var(--box); border-radius:16px; padding:12px 14px; margin:10px 0 16px; font-size:14px; line-height:1.6; }
+  .notify-box button { margin-top:8px; }
   details summary { cursor:pointer; font-size:13px; font-weight:600; color:var(--soft); margin-bottom:8px; }
   /* 說明區、廣告空位、頁尾 */
   .info { margin-top:40px; padding-top:24px; border-top:1.5px solid var(--track); font-size:15px; line-height:1.75; }
@@ -147,7 +184,7 @@
       "applicationCategory": "LifestyleApplication",
       "operatingSystem": "iOS, Android, Windows, macOS",
       "inLanguage": "zh-TW",
-      "description": "免註冊、可離線的手機購物清單：逐項打勾，買過的自動記成常買，下次點一下就加回清單。",
+      "description": "免註冊、可離線的手機購物清單：逐項打勾，買過的自動記成常買，下次點一下就加回清單；還能記錄家裡庫存，快用完時提醒補貨。",
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "TWD" }
     },
     {
@@ -161,6 +198,10 @@
           "acceptedAnswer": { "@type": "Answer", "text": "可以。打開過一次之後，在賣場收訊不好或沒有網路時也能開啟和打勾。" } },
         { "@type": "Question", "name": "可以和家人共用同一份清單嗎？",
           "acceptedAnswer": { "@type": "Answer", "text": "目前不能即時同步，每支手機各自一份。可以按「匯出備份」把 .json 檔傳給家人，對方再按「匯入備份」。" } },
+        { "@type": "Question", "name": "庫存是怎麼算的？",
+          "acceptedAnswer": { "@type": "Answer", "text": "每個庫存品項設定「大概幾天用完」，網頁會從上次買的那天開始自動往下推算還剩多少。實際剩的量跟推算不一樣時，點「夠用、剩一半、快沒了、沒了」更正即可。在購物清單打勾買到同名品項，庫存會自動補滿，天數也會依實際補貨間隔慢慢修正。" } },
+        { "@type": "Question", "name": "快用完時會提醒我嗎？",
+          "acceptedAnswer": { "@type": "Answer", "text": "會。快用完的品項會出現在頁面上方的「該補貨了」，一鍵就能加入購物清單。加到手機主畫面並允許通知後，iPhone 和電腦的圖示會顯示該補貨的數量；Android 會留一則通知，圖示出現小圓點。" } },
         { "@type": "Question", "name": "要收費嗎？",
           "acceptedAnswer": { "@type": "Answer", "text": "免費使用。" } }
       ]
@@ -180,6 +221,11 @@
   <h1 id="hero">沒有待買</h1>
   <div class="bar-row" id="barRow" hidden><div class="bar" id="bar"></div><span class="pct" id="pct"></span></div>
 
+  <div class="alert" id="restock" hidden>
+    <div class="alert-head"><b id="restockTitle">該補貨了</b><button id="restockAll">全部加入清單</button></div>
+    <div class="chips" id="restockChips"></div>
+  </div>
+
   <form class="add-box" id="addForm">
     <input id="addInput" placeholder="要買什麼？多樣用、分開" autocomplete="off" enterkeyhint="done">
     <button type="submit">加入</button>
@@ -190,7 +236,17 @@
     <div class="chips" id="chips"></div>
   </div>
 
+  <p class="sub" id="listTitle">待買 · 按住一項上下拖曳可調整順序</p>
   <div class="card" id="list"></div>
+
+  <div class="sub-row"><p class="sub" id="stockTitle">庫存</p><button class="link-btn" id="stockSetBtn">提醒設定</button></div>
+  <div class="card" id="stock"></div>
+  <form class="stk-add" id="stkForm">
+    <input id="stkName" placeholder="新增庫存品項" autocomplete="off">
+    <input id="stkDays" type="number" inputmode="numeric" min="1" max="365" placeholder="幾天" aria-label="大概幾天用完">
+    <button type="submit">加入</button>
+  </form>
+  <p class="hint" style="margin:4px 0 16px">庫存會依「大概幾天用完」自動往下推算。實際剩多少跟推算不一樣時，點一下下面四個按鈕更正就好。在購物清單打勾買到，庫存會自動補滿，天數也會依實際補貨間隔慢慢修正。</p>
 
   <div id="moreWrap">
     <p class="sub">其他常買</p>
@@ -215,7 +271,7 @@
       <button class="icon-btn ghost" id="resetBtn">全部重設</button>
       <input type="file" id="importFile" accept="application/json,.json" hidden>
     </div>
-    <p class="hint">資料只存在這支手機的瀏覽器裡。換手機或清除瀏覽器資料前，先按「匯出備份」存一份 .json 檔（也可以按「複製備份文字」貼到記事本存起來）。</p>
+    <p class="hint">資料只存在這支手機的瀏覽器裡（包含庫存）。換手機或清除瀏覽器資料前，先按「匯出備份」存一份 .json 檔（也可以按「複製備份文字」貼到記事本存起來）。</p>
   </details>
 
   <!-- ===== 說明區（給使用者看，也讓搜尋引擎看得懂這個網頁在做什麼） ===== -->
@@ -228,6 +284,19 @@
         <li>買過的東西會自動記成「常買」，下次點一下就能加回清單，不用重打。</li>
         <li>買完後點「清除已買」，清單就只剩下還沒買的。</li>
         <li>按「管理常買」可以釘選最常買的品項、調整順序或刪除不需要的。</li>
+        <li>想先買某幾樣，按住待買清單的一行約半秒，上下拖曳就能調整順序（電腦可用 Alt＋上下鍵）。</li>
+      </ol>
+    </section>
+
+    <section>
+      <h2>庫存管理：快用完自動提醒補貨</h2>
+      <ol>
+        <li>在「庫存」輸入品名和大概幾天用完（例如米 30 天、雞蛋 7 天），按「加入」。</li>
+        <li>網頁會從上次買的那天開始自動推算，顯示約剩幾天和預計哪天用完。</li>
+        <li>實際剩的量跟推算不一樣時，點「夠用、剩一半、快沒了、沒了」更正。</li>
+        <li>快用完的品項會出現在最上方的「該補貨了」，點一下或按「全部加入清單」就加進購物清單。</li>
+        <li>在購物清單打勾買到同名品項，庫存自動補滿；買過幾次後，天數會依實際補貨間隔自動修正。</li>
+        <li>按「提醒設定」可以調整提前幾天提醒，也能開啟主畫面圖示提醒。</li>
       </ol>
     </section>
 
@@ -237,6 +306,8 @@
         <li><strong>免註冊、免下載：</strong>用手機瀏覽器打開就能用。</li>
         <li><strong>沒網路也能開：</strong>打開過一次之後，在賣場收訊不好也照樣能看清單、打勾。</li>
         <li><strong>自動記住常買：</strong>依購買次數排序，也能自己釘選放在最前面。</li>
+        <li><strong>庫存提醒：</strong>依用完天數自動推算，快用完時提醒補貨，還能顯示在主畫面圖示上。</li>
+        <li><strong>拖曳排序：</strong>按住待買項目上下拖曳，照逛賣場的順序排好。</li>
         <li><strong>7 天紀錄：</strong>看看這週買了多少樣東西。</li>
         <li><strong>6 種色系：</strong>萊姆綠、天空藍、蜜桃橘、薰衣草、櫻花粉、簡約灰。</li>
         <li><strong>重視隱私：</strong>清單不會上傳到任何伺服器，只存在你的瀏覽器。</li>
@@ -246,13 +317,17 @@
     <section class="faq">
       <h2>常見問題</h2>
       <h3>我的清單存在哪裡？換手機還會在嗎？</h3>
-      <p>資料只存在你自己的手機瀏覽器裡，不會上傳到任何伺服器。換手機、換瀏覽器或清除瀏覽器資料，清單就會不見。換之前請先在「備份與還原」按「匯出備份」，到新手機再「匯入備份」。</p>
+      <p>資料（包含常買和庫存）只存在你自己的手機瀏覽器裡，不會上傳到任何伺服器。換手機、換瀏覽器或清除瀏覽器資料，清單就會不見。換之前請先在「備份與還原」按「匯出備份」，到新手機再「匯入備份」。</p>
       <h3>需要註冊或下載 App 嗎？</h3>
       <p>不需要。用瀏覽器打開就能用，也可以加到手機主畫面，用起來像 App（方法在頁面最下面）。</p>
       <h3>沒有網路可以用嗎？</h3>
       <p>可以。打開過一次之後，在賣場收訊不好或沒有網路時也能開啟和打勾。</p>
       <h3>可以和家人共用同一份清單嗎？</h3>
       <p>目前不能即時同步，每支手機各自一份。可以按「匯出備份」把 .json 檔傳給家人，對方再按「匯入備份」。</p>
+      <h3>庫存是怎麼算的？</h3>
+      <p>每個庫存品項設定「大概幾天用完」，網頁會從上次買的那天開始自動往下推算還剩多少。實際剩的量跟推算不一樣時，點「夠用、剩一半、快沒了、沒了」更正即可。在購物清單打勾買到同名品項，庫存會自動補滿，天數也會依實際補貨間隔慢慢修正。</p>
+      <h3>快用完時會提醒我嗎？</h3>
+      <p>會。快用完的品項會出現在頁面上方的「該補貨了」，一鍵就能加入購物清單。加到手機主畫面並按「提醒設定 → 開啟圖示提醒」允許通知後，iPhone 和電腦的圖示會顯示該補貨的數量；Android 圖示不支援數字，會改留一則通知，圖示出現小圓點。背景更新的時間由瀏覽器決定，不一定準時，打開網頁時一定是最新的。</p>
       <h3>要收費嗎？</h3>
       <p>免費使用。</p>
     </section>
@@ -299,6 +374,19 @@
     </div>
   </div>
 </div>
+<div class="modal" id="editDlg" role="dialog" aria-modal="true" aria-labelledby="editTitle"><div>
+  <p id="editTitle" style="font-weight:700;margin-bottom:6px">編輯庫存</p>
+  <div class="field"><label for="editName">品名</label><input id="editName" style="width:150px"></div>
+  <div class="field"><label for="editDays">大概幾天用完</label><input id="editDays" type="number" inputmode="numeric" min="1" max="365"></div>
+  <p class="stk-note" id="editNote"></p>
+  <div class="btns" style="margin-top:14px"><button id="editDel" style="margin-right:auto">移除</button><button id="editNo">取消</button><button class="ok" id="editOk">儲存</button></div>
+</div></div>
+<div class="modal" id="setDlg" role="dialog" aria-modal="true" aria-labelledby="setTitle"><div>
+  <p id="setTitle" style="font-weight:700;margin-bottom:6px">提醒設定</p>
+  <div class="field"><label for="warnDays">提前幾天提醒</label><select id="warnDays"><option value="1">1 天</option><option value="2">2 天</option><option value="3">3 天</option><option value="5">5 天</option><option value="7">7 天</option></select></div>
+  <div class="notify-box"><b>主畫面圖示提醒</b><br><span id="notifyStatus"></span><br><button class="icon-btn ghost" id="notifyBtn">開啟圖示提醒</button></div>
+  <div class="btns"><button class="ok" id="setOk">完成</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 <div class="modal" id="modal" role="dialog" aria-modal="true"><div><p id="modalText"></p><div class="btns"><button id="modalNo">取消</button><button class="ok" id="modalOk">確定</button></div></div></div>
 
@@ -318,10 +406,36 @@ const BASE_TITLE = document.title;
 const MAX_SAVED = 40, MAX_ITEMS = 200, KEY = "shopping-list-pwa-v1";
 
 // ===== 存取 =====
-const fresh = () => ({ pins: [], items: START.map((name, i) => ({ id: i + 1, name, done: false })), saved: START.map((name, i) => ({ name, n: 1, at: i })), next: START.length + 1, log: {}, hidden: [], theme: 0 });
+const DAY = 86400000;
+const STOCK_START = [["米", 30], ["雞蛋", 7], ["雞胸肉", 5]];
+const newStock = (name, days) => ({ name, days, durs: [days], base: { r: 1, at: Date.now() }, buy: null, emptyAt: null });
+const fresh = () => ({ stock: STOCK_START.map(([n, d]) => newStock(n, d)), warn: 2, pins: [], items: START.map((name, i) => ({ id: i + 1, name, done: false })), saved: START.map((name, i) => ({ name, n: 1, at: i })), next: START.length + 1, log: {}, hidden: [], theme: 0 });
 let st;
 try { st = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch (e) { st = fresh(); }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { toast("無法儲存（瀏覽器不允許）"); } };
+const upgrade = () => { if (!Array.isArray(st.stock)) st.stock = STOCK_START.map(([n, d]) => newStock(n, d)); if (!st.warn) st.warn = 2; };
+upgrade();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) { toast("無法儲存（瀏覽器不允許）"); } shareWithSW(); };
+
+// ===== 庫存推算 =====
+// r = 剩下的比例（1 = 剛買滿，0 = 用完），從 base 那一刻起，每天少 1/days
+const ratio = (s, t = Date.now()) => Math.max(0, s.base.r - (t - s.base.at) / (s.days * DAY));
+const LEVELS = [["夠用", 1], ["剩一半", 0.5], ["快沒了", -1], ["沒了", 0]];
+const stockInfo = (s, warn = st.warn, t = Date.now()) => {
+  const r = ratio(s, t), left = r * s.days, empty = r <= 0.001, due = empty || left <= warn;
+  const level = empty ? "沒了" : left <= warn ? "快沒了" : r <= 0.55 ? "剩一半" : "夠用";
+  return { r, left, due, level, empty };
+};
+const dueList = () => st.stock.map(s => ({ s, i: stockInfo(s) })).filter(x => x.i.due);
+const findStock = name => st.stock.find(s => s.name === name);
+// 買到：補滿，並用「上次買 → 用完（或這次買）」的實際天數修正
+const refill = s => {
+  const now = Date.now(), r = ratio(s, now);
+  if (s.buy && (s.emptyAt || r <= 0.4)) {
+    const dur = Math.round(((s.emptyAt || now) - s.buy) / DAY);
+    if (dur >= 1 && dur <= 365) { s.durs = [...(s.durs || [s.days]), dur].slice(-3); s.days = Math.max(1, Math.round(s.durs.reduce((a, b) => a + b, 0) / s.durs.length)); }
+  }
+  s.base = { r: 1, at: now }; s.buy = now; s.emptyAt = null;
+};
 
 // ===== 工具 =====
 const $ = id => document.getElementById(id);
@@ -367,15 +481,44 @@ const put = name => {
 
 // ===== 動作 =====
 const act = {
-  add(text) { const words = splitText(text); if (!words.length) return; words.forEach(put); save(); render(); toast("已加入 " + words.length + " 項"); },
+  add(text) {
+    // 「排序 米 雞蛋」：寫到的排到最前面，其餘照原順序接在後面
+    const m = text.trim().match(/^排序[\s:：]+(.+)$/);
+    if (m) {
+      const first = [...new Set(splitText(m[1]).flatMap(nm => st.items.filter(x => x.name === nm)))];
+      if (!first.length) { toast("待買清單裡沒有這些品項"); return; }
+      st.items = [...first, ...st.items.filter(x => !first.includes(x))]; save(); render(); toast("已調整順序"); return;
+    }
+    const words = splitText(text); if (!words.length) return; words.forEach(put); save(); render(); toast("已加入 " + words.length + " 項"); },
   quick(name) { put(name); save(); render(); toast("已加入 " + name); },
   toggle(id) {
     const it = st.items.find(x => x.id === id); if (!it) return;
     it.done = !it.done;
+    const sk = findStock(it.name);
+    if (sk && it.done) { it.prev = { base: sk.base, buy: sk.buy, emptyAt: sk.emptyAt, days: sk.days, durs: sk.durs }; refill(sk); toast(it.name + " 庫存已補滿"); }
+    else if (sk && !it.done && it.prev) { Object.assign(sk, it.prev); delete it.prev; }
     const today = dayNum(), log = { ...(st.log || {}) };
     log[today] = Math.max(0, (log[today] || 0) + (it.done ? 1 : -1));
     for (const d of Object.keys(log)) if (+d < today - 60) delete log[d];
     st.log = log; save(); render();
+  },
+  level(name, v) {
+    const s = findStock(name); if (!s) return;
+    const r = v === -1 ? Math.min(0.5, Math.max(0.01, (st.warn - 0.01) / s.days)) : v;
+    s.base = { r, at: Date.now() };
+    s.emptyAt = v === 0 ? (s.emptyAt || Date.now()) : null;
+    if (v === 1) { s.buy = s.buy || Date.now(); }
+    save(); render();
+  },
+  stockAdd(name, days) {
+    name = name.trim(); days = Math.round(+days) || 7;
+    if (!name) return;
+    if (findStock(name)) { toast(name + " 已在庫存裡"); return; }
+    st.stock.push(newStock(name, Math.min(365, Math.max(1, days)))); save(); render(); toast("已加入庫存：" + name);
+  },
+  restock(names) {
+    let n = 0; names.forEach(nm => { if (!st.items.some(x => x.name === nm && !x.done)) { put(nm); n++; } });
+    save(); render(); toast(n ? "已加入清單 " + n + " 項" : "都已在清單上");
   },
   clear() { const n = st.items.filter(x => x.done).length; st.items = st.items.filter(x => !x.done); save(); render(); if (n) toast("已清除 " + n + " 項"); },
   pinAdd(text) {
@@ -406,6 +549,12 @@ const act = {
     save(); render(); toast("已移除常買：" + name);
   },
   theme(i) { st.theme = i; save(); render(); },
+  // 依畫面上的新順序存回（ids 是拖曳後清單由上到下的順序）
+  reorder(ids) {
+    const byId = new Map(st.items.map(x => [x.id, x])), seen = new Set(ids);
+    st.items = [...ids.map(id => byId.get(id)).filter(Boolean), ...st.items.filter(x => !seen.has(x.id))];
+    save(); render();
+  },
 };
 
 // ===== 畫面 =====
@@ -430,6 +579,7 @@ const ICON = {
   pin: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h6l-1 5 3 3H5l3-3zM10 11v6"/></svg>',
   up: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5-5 5 5"/></svg>',
   down: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8l5 5 5-5"/></svg>',
+  grip: '<svg viewBox="0 0 20 20" fill="currentColor"><circle cx="7" cy="5" r="1.6"/><circle cx="13" cy="5" r="1.6"/><circle cx="7" cy="10" r="1.6"/><circle cx="13" cy="10" r="1.6"/><circle cx="7" cy="15" r="1.6"/><circle cx="13" cy="15" r="1.6"/></svg>',
   del: '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 5l10 10M15 5L5 15"/></svg>',
 };
 function renderManage() {
@@ -449,6 +599,31 @@ function renderManage() {
 }
 const openManage = () => { renderManage(); $("sheet").classList.add("show"); $("sheet").scrollTop = 0; document.body.style.overflow = "hidden"; };
 const closeManage = () => { $("sheet").classList.remove("show"); document.body.style.overflow = ""; };
+
+const md = t => { const d = new Date(t); return (d.getMonth() + 1) + "/" + d.getDate(); };
+function renderStock() {
+  const now = Date.now(), pending = new Set(st.items.filter(x => !x.done).map(x => x.name));
+  const due = dueList();
+  $("restock").hidden = !due.length;
+  $("restockTitle").textContent = "該補貨了 · " + due.length + " 項";
+  const notOn = due.filter(x => !pending.has(x.s.name));
+  $("restockAll").hidden = !notOn.length;
+  $("restockChips").innerHTML = due.map(({ s, i }) => pending.has(s.name)
+    ? '<span class="chip on-list">' + esc(s.name) + '<small>已在清單</small></span>'
+    : '<button class="chip" data-restock="' + esc(s.name) + '" aria-label="把 ' + esc(s.name) + ' 加入清單">' + esc(s.name) + '<small>' + (i.empty ? "沒了" : "約剩 " + Math.max(1, Math.ceil(i.left)) + " 天") + '</small></button>').join("");
+
+  $("stockTitle").textContent = "庫存 · " + st.stock.length + " 項";
+  $("stock").innerHTML = st.stock.length ? st.stock.map(s => {
+    const i = stockInfo(s), pct = Math.round(i.r * 100);
+    const left = i.empty ? "已用完" : "約剩 " + Math.max(1, Math.ceil(i.left)) + " 天";
+    const note = "大約每 " + s.days + " 天用完" + ((s.durs || []).length > 1 ? "（已依實際補貨修正）" : "") + (s.buy ? " · 上次買 " + md(s.buy) : "") + (i.empty ? "" : " · 預計 " + md(now + i.left * DAY) + " 用完");
+    return '<div class="stk"><div class="stk-top"><button class="stk-name" data-edit="' + esc(s.name) + '" aria-label="編輯 ' + esc(s.name) + '">' + esc(s.name) + '</button><span class="stk-left' + (i.due ? " due" : "") + '">' + left + '</span></div>'
+      + '<div class="meter" role="meter" aria-label="' + esc(s.name) + ' 剩 ' + pct + '%" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><i class="' + (i.due ? "due" : "") + '" style="width:' + pct + '%"></i></div>'
+      + '<div class="levels">' + LEVELS.map(([lb, v]) => '<button class="' + (i.level === lb ? "on" : "") + '" data-level="' + esc(s.name) + '" data-v="' + v + '">' + lb + '</button>').join("") + '</div>'
+      + '<p class="stk-note">' + esc(note) + '</p></div>';
+  }).join("") : '<div class="empty">還沒有庫存品項，從下面加入</div>';
+  updateBadge(due.length);
+}
 
 function render() {
   const K = applyTheme();
@@ -473,9 +648,10 @@ function render() {
   $("chips").innerHTML = top.length ? top.map(p => '<button class="chip' + (p.pin ? " pinned" : "") + '" data-quick="' + esc(p.name) + '" aria-label="加入 ' + esc(p.name) + '">' + esc(p.name) + '</button>').join("") : '<span class="hint" style="margin:0">常買都已在清單上</span>';
 
   // 清單（未買在前、已買在後）
+  $("listTitle").hidden = items.length < 2;
   const ordered = [...items.filter(x => !x.done), ...items.filter(x => x.done)];
   $("list").innerHTML = ordered.length
-    ? ordered.map(it => '<div class="row' + (it.done ? " done" : "") + '" data-toggle="' + it.id + '" role="checkbox" aria-checked="' + it.done + '" tabindex="0"><span class="name">' + esc(it.name) + '</span><span class="tick" aria-label="' + (it.done ? "已買" : "待買") + '"></span></div>').join("")
+    ? ordered.map(it => '<div class="row' + (it.done ? " done" : "") + '" data-toggle="' + it.id + '" role="checkbox" aria-checked="' + it.done + '" aria-description="按住拖曳可調整順序，或按 Alt 加上下鍵移動" tabindex="0"><span class="grip" aria-hidden="true">' + ICON.grip + '</span><span class="name">' + esc(it.name) + '</span><span class="tick" aria-label="' + (it.done ? "已買" : "待買") + '"></span></div>').join("")
       + '<div class="row action' + (got ? "" : " off") + '" data-clear="1">🧹 ' + (got ? "清除已買 " + got + " 項" : "清除已買") + '</div>'
     : '<div class="empty">清單是空的，從上面輸入或點常買加入</div>';
 
@@ -483,6 +659,7 @@ function render() {
   $("moreWrap").hidden = !rest.length;
   $("more").innerHTML = rest.map(p => '<div class="row" data-quick="' + esc(p.name) + '"><span class="tag' + (p.pin ? " top" : "") + '">' + tagOf(p) + '</span><span class="name">' + esc(p.name) + '</span><button class="x" data-forget="' + esc(p.name) + '" aria-label="刪除常買 ' + esc(p.name) + '">✕</button></div>').join("");
   if ($("sheet").classList.contains("show")) renderManage();
+  renderStock();
   // 7 天紀錄
   const today = dayNum(), days = Array.from({ length: 7 }, (_, i) => today - 6 + i), log = st.log || {};
   const vals = days.map(d => log[d] || 0), most = Math.max(1, ...vals), week = vals.reduce((a, b) => a + b, 0);
@@ -504,9 +681,83 @@ document.addEventListener("pointerdown", e => { const c = e.target.closest(".chi
 for (const x of ["pointerup", "pointercancel"]) document.addEventListener(x, () => clearTimeout(lp));
 document.addEventListener("contextmenu", e => { const c = e.target.closest(".chip[data-quick]"); if (c) { e.preventDefault(); if (!lpFired) lpAsk(c); } });
 
+// ===== 待買清單：按住拖曳調整順序 =====
+// 手指按住約 0.35 秒不動就「拿起」該列，上下移動到想要的位置放開；按住前先滑動則照常捲動頁面。
+// 未買和已買各自排序（已買固定在下面）。
+const DRAG_WAIT = 350, MOVE_TOL = 8;
+let dg = null, dragEnded = 0;
+const rowsOf = () => [...$("list").querySelectorAll(".row[data-toggle]")];
+function dragStart() {
+  const el = dg.el; dg.on = true; dg.ty = 0;
+  el.classList.add("lift"); document.body.classList.add("dragging");
+  try { navigator.vibrate?.(15); } catch (_) {}
+  const tick = () => {
+    if (!dg || !dg.on) return;
+    const edge = 70, y = dg.y;
+    if (y < edge) window.scrollBy(0, -Math.ceil((edge - y) / 6));
+    else if (y > innerHeight - edge) window.scrollBy(0, Math.ceil((y - innerHeight + edge) / 6));
+    place(); dg.raf = requestAnimationFrame(tick);
+  };
+  dg.raf = requestAnimationFrame(tick);
+}
+// 依手指位置，把拿起的列插到對的位置，再讓它跟著手指
+function place() {
+  const el = dg.el, done = el.classList.contains("done"), same = r => r.classList.contains("done") === done;
+  const mid = r => { const b = r.getBoundingClientRect(); return b.top + b.height / 2; };
+  for (let moved = true, n = 0; moved && n < 50; n++) {
+    moved = false;
+    const prev = el.previousElementSibling, next = el.nextElementSibling;
+    if (prev && prev.dataset.toggle && same(prev) && dg.y < mid(prev)) { $("list").insertBefore(el, prev); moved = true; }
+    else if (next && next.dataset.toggle && same(next) && dg.y > mid(next)) { $("list").insertBefore(next, el); moved = true; }
+  }
+  const b = el.getBoundingClientRect(), natural = b.top - dg.ty + b.height / 2;
+  dg.ty = dg.y - natural; el.style.transform = "translateY(" + dg.ty + "px)";
+}
+function dragStop(commit) {
+  if (!dg) return;
+  clearTimeout(dg.timer); cancelAnimationFrame(dg.raf);
+  const was = dg.on, el = dg.el; dg = null;
+  document.body.classList.remove("dragging");
+  if (!was) return;
+  el.classList.remove("lift"); el.style.transform = "";
+  dragEnded = Date.now();
+  if (commit) act.reorder(rowsOf().map(r => +r.dataset.toggle));
+}
+$("list").addEventListener("pointerdown", e => {
+  const el = e.target.closest(".row[data-toggle]"); if (!el || (e.pointerType === "mouse" && e.button !== 0)) return;
+  dragStop(false);
+  dg = { el, id: e.pointerId, x0: e.clientX, y0: e.clientY, y: e.clientY, on: false };
+  dg.timer = setTimeout(() => { if (dg && !dg.on) dragStart(); }, DRAG_WAIT);
+});
+document.addEventListener("pointermove", e => {
+  if (!dg || e.pointerId !== dg.id) return;
+  dg.y = e.clientY;
+  if (!dg.on && Math.hypot(e.clientX - dg.x0, e.clientY - dg.y0) > MOVE_TOL) dragStop(false);
+});
+document.addEventListener("pointerup", e => { if (dg && e.pointerId === dg.id) dragStop(true); });
+document.addEventListener("pointercancel", e => { if (dg && e.pointerId === dg.id) dragStop(!!dg.on); });
+// 拿起後擋掉頁面捲動（只有拖曳中才擋，平常照常捲動）
+document.addEventListener("touchmove", e => { if (dg && dg.on) e.preventDefault(); }, { passive: false });
+$("list").addEventListener("contextmenu", e => { if (e.target.closest(".row[data-toggle]")) e.preventDefault(); });
+// 鍵盤：在某一列按 Alt + ↑／↓ 移動
+$("list").addEventListener("keydown", e => {
+  const el = e.target.closest?.(".row[data-toggle]"); if (!el || !e.altKey || (e.key !== "ArrowUp" && e.key !== "ArrowDown")) return;
+  e.preventDefault();
+  const sib = e.key === "ArrowUp" ? el.previousElementSibling : el.nextElementSibling;
+  if (!sib || !sib.dataset.toggle || sib.classList.contains("done") !== el.classList.contains("done")) return;
+  const id = +el.dataset.toggle;
+  if (e.key === "ArrowUp") $("list").insertBefore(el, sib); else $("list").insertBefore(sib, el);
+  act.reorder(rowsOf().map(r => +r.dataset.toggle));
+  $("list").querySelector('[data-toggle="' + id + '"]')?.focus();
+});
+
 document.addEventListener("click", e => {
+  if (Date.now() - dragEnded < 250 && e.target.closest(".row[data-toggle]")) { e.preventDefault(); return; }
   if (lpFired && e.target.closest(".chip[data-quick]")) { lpFired = false; e.preventDefault(); return; }
   if (e.target.closest("[data-manage]")) return openManage();
+  const lv = e.target.closest("[data-level]"); if (lv) return act.level(lv.dataset.level, +lv.dataset.v);
+  const rk = e.target.closest("[data-restock]"); if (rk) return act.restock([rk.dataset.restock]);
+  const ed = e.target.closest("[data-edit]"); if (ed) return openEdit(ed.dataset.edit);
   const pn = e.target.closest("[data-pin]"); if (pn) return act.pin(pn.dataset.pin);
   const up = e.target.closest("[data-up]"); if (up) return act.move(up.dataset.up, -1);
   const dn = e.target.closest("[data-down]"); if (dn) return act.move(dn.dataset.down, 1);
@@ -522,8 +773,29 @@ document.addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.toggle) { e.preventDefault(); act.toggle(+e.target.dataset.toggle); }
 });
 $("addForm").addEventListener("submit", e => { e.preventDefault(); const v = $("addInput").value; $("addInput").value = ""; act.add(v); });
+$("restockAll").addEventListener("click", () => act.restock(dueList().map(x => x.s.name)));
+$("stkForm").addEventListener("submit", e => { e.preventDefault(); act.stockAdd($("stkName").value, $("stkDays").value); $("stkName").value = ""; $("stkDays").value = ""; });
+let editing = null;
+function openEdit(name) {
+  const s = findStock(name); if (!s) return; editing = s;
+  $("editName").value = s.name; $("editDays").value = s.days;
+  $("editNote").textContent = (s.durs || []).length > 1 ? "最近幾次實際用完的天數：" + s.durs.join("、") + " 天。手動改天數會重新開始計算。" : "買過幾次之後，天數會依實際補貨間隔自動修正。";
+  $("editDlg").classList.add("show");
+}
+const closeEdit = () => { $("editDlg").classList.remove("show"); editing = null; };
+$("editNo").addEventListener("click", closeEdit);
+$("editOk").addEventListener("click", () => {
+  if (!editing) return;
+  const nm = $("editName").value.trim(), d = Math.min(365, Math.max(1, Math.round(+$("editDays").value) || editing.days));
+  if (nm && nm !== editing.name && findStock(nm)) { toast(nm + " 已在庫存裡"); return; }
+  if (nm) editing.name = nm;
+  if (d !== editing.days) { const r = ratio(editing); editing.days = d; editing.durs = [d]; editing.base = { r, at: Date.now() }; }
+  save(); closeEdit(); render();
+});
+$("editDel").addEventListener("click", () => { const s = editing; if (!s) return; closeEdit(); ask("從庫存移除「" + s.name + "」？（購物清單和常買不受影響）", () => { st.stock = st.stock.filter(x => x !== s); save(); render(); }); });
 $("pinForm").addEventListener("submit", e => { e.preventDefault(); const v = $("pinInput").value; $("pinInput").value = ""; act.pinAdd(v); });
 $("sheetDone").addEventListener("click", closeManage);
+document.addEventListener("keydown", e => { if (e.key === "Escape") { $("editDlg").classList.remove("show"); $("setDlg").classList.remove("show"); } });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && $("sheet").classList.contains("show") && !$("modal").classList.contains("show")) closeManage(); });
 $("focusAdd").addEventListener("click", () => { $("addInput").focus(); $("addInput").scrollIntoView({ block: "center", behavior: "smooth" }); });
 
@@ -545,14 +817,68 @@ $("importFile").addEventListener("change", async e => {
   try {
     const d = JSON.parse(await f.text());
     if (!Array.isArray(d.items) || !Array.isArray(d.saved)) throw 0;
-    st = { ...fresh(), ...d }; save(); render(); toast("已還原備份");
+    st = { ...fresh(), ...d }; upgrade(); save(); render(); toast("已還原備份");
   } catch (_) { toast("檔案格式不對"); }
   e.target.value = "";
 });
 $("resetBtn").addEventListener("click", () => { ask("清空清單與常買紀錄，回到初始狀態？", () => { st = fresh(); save(); render(); toast("已重設"); }); });
 
 // 其他分頁改了資料就同步
-window.addEventListener("storage", e => { if (e.key === KEY) { try { st = JSON.parse(e.newValue) || fresh(); render(); } catch (_) {} } });
+window.addEventListener("storage", e => { if (e.key === KEY) { try { st = JSON.parse(e.newValue) || fresh(); upgrade(); render(); } catch (_) {} } });
+
+// ===== 主畫面圖示提醒 =====
+// iPhone（加入主畫面後）與電腦：圖示顯示數字。Android 不支援數字，改用一則通知，圖示會出現小圓點。
+const isAndroid = /Android/i.test(navigator.userAgent);
+const canBadge = "setAppBadge" in navigator && !isAndroid;
+const notifyOK = () => typeof Notification !== "undefined" && Notification.permission === "granted";
+let lastBadge = -1;
+function updateBadge(n) {
+  if (n === lastBadge) return; lastBadge = n;
+  if (canBadge) { try { (n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => {}); } catch (_) {} }
+}
+async function swReg() { try { return "serviceWorker" in navigator ? await navigator.serviceWorker.getRegistration() : null; } catch (_) { return null; } }
+// 離開 App 時：Android 若還有該補的，留一則通知（圖示出現圓點）；回到 App 時收掉
+async function syncNotice(leaving) {
+  if (!st.notify || !notifyOK()) return;
+  const reg = await swReg(); if (!reg) return;
+  try {
+    const old = await reg.getNotifications({ tag: "restock" }); old.forEach(n => n.close());
+    const due = dueList();
+    if (leaving && due.length && !canBadge) await reg.showNotification("該補貨了 · " + due.length + " 項", { body: due.map(x => x.s.name + (x.i.empty ? "（沒了）" : "（約剩 " + Math.max(1, Math.ceil(x.i.left)) + " 天）")).join("、"), tag: "restock", icon: "icon-192.png", badge: "icon-192.png", silent: true });
+  } catch (_) {}
+}
+// 給背景程式用的庫存摘要（App 沒開時，瀏覽器偶爾在背景更新圖示）
+async function shareWithSW() {
+  try { if (!("caches" in window)) return; const c = await caches.open("shopping-list-data"); await c.put("./__stock.json", new Response(JSON.stringify({ warn: st.warn, notify: !!st.notify, stock: st.stock.map(s => ({ name: s.name, days: s.days, base: s.base })) }), { headers: { "Content-Type": "application/json" } })); } catch (_) {}
+}
+function notifyText() {
+  if (typeof Notification === "undefined" || !("serviceWorker" in navigator)) return "這個瀏覽器或預覽畫面不支援。請把網頁安裝到主畫面後，從主畫面圖示開啟再設定。";
+  if (Notification.permission === "denied") return "通知權限被關掉了，請到手機的「設定 → 應用程式 → 購物清單（或 Chrome）→ 通知」打開。";
+  if (st.notify && notifyOK()) return isAndroid ? "已開啟。離開 App 時若有該補貨的品項，會留一則通知，圖示會出現小圓點。" : "已開啟。圖示會顯示該補貨的數量。";
+  return isAndroid ? "Android 圖示不會顯示數字，只能用一則通知讓圖示出現小圓點。按下面按鈕允許通知即可。" : "iPhone 需要先「加入主畫面」並允許通知，圖示才會顯示數字。";
+}
+function openSettings() {
+  $("warnDays").value = String(st.warn); $("notifyStatus").textContent = notifyText();
+  $("notifyBtn").textContent = st.notify && notifyOK() ? "關閉圖示提醒" : "開啟圖示提醒";
+  $("setDlg").classList.add("show");
+}
+$("stockSetBtn").addEventListener("click", openSettings);
+$("setOk").addEventListener("click", () => $("setDlg").classList.remove("show"));
+$("warnDays").addEventListener("change", e => { st.warn = +e.target.value; save(); render(); });
+$("notifyBtn").addEventListener("click", async () => {
+  if (st.notify && notifyOK()) { st.notify = false; save(); const reg = await swReg(); try { (await reg?.getNotifications({ tag: "restock" }))?.forEach(n => n.close()); } catch (_) {} if (canBadge) try { navigator.clearAppBadge(); } catch (_) {} lastBadge = -1; openSettings(); return; }
+  try {
+    const p = typeof Notification !== "undefined" ? await Notification.requestPermission() : "denied";
+    if (p === "granted") {
+      st.notify = true; save(); lastBadge = -1; render(); toast("已開啟圖示提醒");
+      const reg = await swReg();
+      try { if (reg && "periodicSync" in reg) await reg.periodicSync.register("restock", { minInterval: 12 * 3600 * 1000 }); } catch (_) {}
+    } else toast("沒有取得通知權限");
+  } catch (_) { toast("這裡無法開啟，請從主畫面圖示開啟再試"); }
+  openSettings();
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) syncNotice(true); else { lastBadge = -1; render(); syncNotice(false); } });
+setInterval(() => { if (!document.hidden) { lastBadge = -1; renderStock(); } }, 30 * 60 * 1000);
 
 // ===== PWA：安裝與離線 =====
 // 不主動跳安裝提示：攔下瀏覽器的提示，只在頁尾「加到手機主畫面」顯示按鈕，使用者自己按才安裝
@@ -563,6 +889,7 @@ window.addEventListener("appinstalled", () => { $("installBtn").hidden = true; t
 if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (_) {} }
 
 render();
+shareWithSW();
 </script>
 </body>
 </html>

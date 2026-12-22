@@ -5,9 +5,11 @@
 //   googletagservices、adservice.google.* 等）完全不攔截、不快取，直接交給瀏覽器
 //
 // ★ 每次改版（改了 index.html、圖示、manifest 或本檔）都要把 VERSION 加 1
-const VERSION = 7;
+const VERSION = 8;
 const PREFIX = "shopping-list-";
 const CACHE = PREFIX + "v" + VERSION;
+// 庫存摘要（網頁寫入，給背景提醒讀）：不是畫面檔案，改版時不能刪
+const DATA = PREFIX + "data";
 
 // 只快取這幾個自己的檔案
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
@@ -18,11 +20,11 @@ self.addEventListener("install", e => {
   self.skipWaiting();
 });
 
-// 刪掉舊版快取（只刪自己前綴的，不碰別人的）
+// 刪掉舊版快取（只刪自己前綴的，不碰別人的，也不刪庫存摘要）
 self.addEventListener("activate", e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k))))
+      .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE && k !== DATA).map(k => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -66,4 +68,37 @@ self.addEventListener("fetch", e => {
       return res;
     }))
   );
+});
+
+// ===== 庫存提醒（App 沒開時，瀏覽器偶爾會在背景叫醒這裡）=====
+const DAY = 86400000;
+async function dueNow() {
+  try {
+    const c = await caches.open(DATA), res = await c.match("./__stock.json");
+    if (!res) return null;
+    const d = await res.json(), now = Date.now();
+    const due = d.stock.map(s => { const r = Math.max(0, s.base.r - (now - s.base.at) / (s.days * DAY)); return { name: s.name, r, left: r * s.days }; })
+      .filter(x => x.r <= 0.001 || x.left <= d.warn);
+    return { due, notify: d.notify };
+  } catch (_) { return null; }
+}
+self.addEventListener("periodicsync", e => {
+  if (e.tag !== "restock") return;
+  e.waitUntil((async () => {
+    const x = await dueNow(); if (!x || !x.notify) return;
+    const android = /Android/i.test(self.navigator.userAgent);
+    if (!android && self.navigator.setAppBadge) { try { x.due.length ? await self.navigator.setAppBadge(x.due.length) : await self.navigator.clearAppBadge(); } catch (_) {} return; }
+    const old = await self.registration.getNotifications({ tag: "restock" }); old.forEach(n => n.close());
+    if (x.due.length) await self.registration.showNotification("該補貨了 · " + x.due.length + " 項", {
+      body: x.due.map(d => d.name + (d.r <= 0.001 ? "（沒了）" : "（約剩 " + Math.max(1, Math.ceil(d.left)) + " 天）")).join("、"),
+      tag: "restock", icon: "icon-192.png", badge: "icon-192.png", silent: true,
+    });
+  })());
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(list => {
+    for (const c of list) if ("focus" in c) return c.focus();
+    return self.clients.openWindow("./");
+  }));
 });
