@@ -5,7 +5,7 @@
 //   googletagservices、adservice.google.* 等）完全不攔截、不快取，直接交給瀏覽器
 //
 // ★ 每次改版（改了 index.html、圖示、manifest 或本檔）都要把 VERSION 加 1
-const VERSION = 9;
+const VERSION = 10;
 const PREFIX = "shopping-list-";
 const CACHE = PREFIX + "v" + VERSION;
 // 庫存摘要（網頁寫入，給背景提醒讀）：不是畫面檔案，改版時不能刪
