@@ -12,7 +12,14 @@
 <meta property="og:title" content="購物清單｜免註冊、可離線的手機買菜清單與庫存提醒">
 <meta property="og:description" content="輸入要買的東西逐項打勾，買過的自動記成常買；庫存快用完時提醒補貨。免註冊、沒網路也能用。">
 <meta property="og:url" content="https://nouploadweb.com/shopping-list/">
-<meta property="og:image" content="https://nouploadweb.com/shopping-list/icon-512.png">
+<meta property="og:image" content="https://nouploadweb.com/shopping-list/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="購物清單：逐項打勾、常買一點就加回，庫存快用完自動提醒補貨">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="購物清單｜免註冊、可離線的手機買菜清單與庫存提醒">
+<meta name="twitter:description" content="輸入要買的東西逐項打勾，買過的自動記成常買；庫存快用完時提醒補貨。免註冊、沒網路也能用。">
+<meta name="twitter:image" content="https://nouploadweb.com/shopping-list/og-image.png">
 <meta property="og:locale" content="zh_TW">
 <meta name="claude:search" content="手機用的購物清單網頁，可安裝成 PWA 離線使用。輸入待買品項逐項打勾，買過的自動存成常買，點一下就加回清單，另有庫存管理：依用完天數自動推算，快用完時提醒補貨並顯示在主畫面圖示上，還有已買進度條、7 天紀錄與 6 種色系。類似 Android 購物清單小工具的網頁版。">
 <meta name="theme-color" content="#C8F07C">
@@ -167,7 +174,12 @@
   .info .faq h3 { margin-top:14px; }
   .info .faq p { color:var(--soft); }
   .ad-slot { margin:32px 0 0; }
+  /* 沒放廣告時整塊不顯示，不會留空白 */
   .ad-slot:empty { display:none; }
+  /* 放了廣告程式碼才預留高度（手機常見的 300×250 加上「廣告」字樣），載入時畫面不會跳動 */
+  .ad-slot:not(:empty) { min-height:280px; }
+  /* Google 沒有廣告可放（unfilled）時收起來，不留大空白 */
+  .ad-slot:has(ins.adsbygoogle[data-ad-status="unfilled"]) { display:none; }
   .site-foot { margin-top:32px; padding-top:20px; border-top:1.5px solid var(--track); font-size:14px; line-height:1.7; color:var(--soft); }
   .site-foot h2 { font-size:16px; color:var(--ink); margin:0 0 6px; }
   .site-foot p { margin:0 0 8px; }
@@ -338,7 +350,8 @@
     之後若要放廣告，把廣告程式碼放進下面這個 div 裡。
     ・刻意放在頁面最下方，離清單打勾和常買按鈕很遠，避免誤觸。
     ・現在是空的，不會顯示（.ad-slot:empty 隱藏）。
-    ・放廣告後建議幫它設定 min-height，避免載入時畫面跳動。
+    ・放進廣告後會自動預留 280px 高度，避免載入時畫面跳動；Google 沒廣告可放時會自動收起。
+    ・還沒放廣告時，div 要保持完全空的（連空格、換行都不要），否則會留下 280px 的空白。
     ・sw.js 不會攔截或快取廣告網域，不用改 sw.js。
   -->
   <div class="ad-slot" id="adSlot"></div>
